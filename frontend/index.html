@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ZenPlay</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>🌸 ZenPlay</h1>
+
+<div class="games">
+
+    <div class="card" onclick="openGame('bubble.html')">
+        <h2>🫧 Bubble Pop</h2>
+        <p>Relax by popping bubbles</p>
+    </div>
+
+    <div class="card" onclick="openGame('emoji chaos.html')">
+        <h2>😎 Emoji chaos</h2>
+        <p>Catch the right emoji fast!</p>
+    </div>
+
+    <div class="card" onclick="openGame('memory match.html')">
+        <h2>🌈 Memory Match</h2>
+        <p>Test your focus</p>
+    </div>
+
+</div>
+
+<script>
+function openGame(page){
+    window.location.href = page;
+}
+</script>
+
+</body>
+</html>

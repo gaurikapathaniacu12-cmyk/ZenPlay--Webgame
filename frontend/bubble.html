@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Bubble Pop</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial;
+    height: 100vh;
+}
+
+/* COMMON FULLSCREEN LAYER */
+#startScreen, #gameScreen, #endScreen {
+    position: fixed;   /* ✅ important fix */
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+}
+
+/* START SCREEN */
+#startScreen {
+    background: linear-gradient(135deg, rgba(20,30,48,0.9), rgba(36,59,85,0.9));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+/* GAME SCREEN */
+#gameScreen {
+    display: none;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    z-index: 5;
+}
+
+/* END SCREEN */
+#endScreen {
+    display: none;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+    text-align: center;
+    padding-top: 150px;
+    z-index: 10;
+}
+
+/* BOX */
+.start-box {
+    text-align: center;
+    background: rgba(255,255,255,0.08);
+    padding: 40px;
+    border-radius: 20px;
+    backdrop-filter: blur(15px);
+    box-shadow: 0 0 30px rgba(0,255,200,0.3);
+}
+
+.game-title {
+    font-size: 48px;
+    color: #00ffcc;
+}
+
+.subtitle {
+    color: #ddd;
+    margin-bottom: 25px;
+}
+
+/* BUTTON */
+button {
+    padding: 15px 25px;
+    font-size: 18px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(45deg, #00ffcc, #00c3ff);
+    font-weight: bold;
+}
+
+button:hover {
+    transform: scale(1.1);
+}
+
+/* GAME UI */
+#score, #timer {
+    position: fixed;
+    left: 20px;
+    font-size: 22px;
+    z-index: 20;
+}
+
+#score { top: 50px; color: #00ffcc; }
+#timer { top: 90px; color: yellow; }
+
+#leaderboard {
+    position: fixed;
+    top: 50px;
+    right: 20px;
+    color: white;
+    z-index: 20;
+}
+
+/* BUBBLE */
+.bubble {
+    position: fixed;   /* ✅ key fix */
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 15;       /* above background */
+}
+
+/* BURST */
+@keyframes burst {
+    100% { transform: scale(2); opacity: 0; }
+}
+.burst { animation: burst 0.3s; }
+
+/* TABLE */
+table {
+    width: 260px;
+    margin: 10px auto;
+    border-collapse: collapse;
+    background: rgba(255,255,255,0.1);
+}
+th, td {
+    padding: 8px;
+    color: white;
+}
+th {
+    background: #00ffcc;
+    color: black;
+}
+</style>
+</style>
+</head>
+
+<body>
+
+<!-- START -->
+<div id="startScreen">
+    <div class="start-box">
+        <h1 class="game-title">🫧 Bubble Pop</h1>
+        <p class="subtitle">Relax, pop bubbles & beat your high score!</p>
+
+        <input type="text" id="username" placeholder="Enter your name">
+        <br><br>
+
+        <button onclick="startGame()">▶ Start Game</button>
+        <br><br>
+        <button onclick="goBack()">⬅ Back</button>
+    </div>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen">
+    <div id="score">Score: 0</div>
+    <div id="timer">Time: 30</div>
+    <div id="leaderboard"></div>
+</div>
+
+<!-- END -->
+<div id="endScreen">
+    <h1 id="finalScore"></h1>
+    <div id="finalLeaderboard"></div>
+    <br>
+    <button onclick="restartGame()">🔄 Restart</button>
+    <button onclick="goBack()">⬅ Back</button>
+</div>
+
+<audio id="bgMusic" loop>
+    <source src="atlasaudio-calm-nature-510279.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+let score = 0;
+let timeLeft = 30;
+let gameStarted = false;
+let timerInterval;
+
+/* START GAME */
+function startGame() {
+    const username = document.getElementById("username").value.trim();
+
+    if (username === "") {
+        alert("Enter your name first!");
+        return;
+    }
+
+    localStorage.setItem("currentUser", username);
+
+    document.getElementById("startScreen").style.display = "none";
+    document.getElementById("endScreen").style.display = "none";
+    document.getElementById("gameScreen").style.display = "block";
+
+    score = 0;
+    timeLeft = 30;
+
+    document.getElementById("score").innerText = "Score: 0";
+    document.getElementById("timer").innerText = "Time: 30";
+
+    gameStarted = true;
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = "Time: " + timeLeft;
+
+        if (timeLeft <= 0) endGame();
+    }, 1000);
+
+    updateLeaderboard();
+
+    let bg = document.getElementById("bgMusic");
+    if(bg){
+        bg.currentTime = 0;
+        bg.play().catch(() => {});
+    }
+}
+
+/* CREATE BUBBLE */
+function createBubble() {
+    if (!gameStarted) return;
+
+    let bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    let size = Math.random() * 50 + 30;
+    bubble.style.width = size + "px";
+    bubble.style.height = size + "px";
+
+    bubble.style.left = Math.random() * (window.innerWidth - 60) + "px";
+    bubble.style.top = window.innerHeight + "px";
+
+    bubble.style.background = `radial-gradient(circle at 30% 30%, white,
+    rgba(${Math.random()*255}, ${Math.random()*255}, ${Math.random()*255}, 0.7))`;
+
+    document.body.appendChild(bubble);
+
+    let move = setInterval(() => {
+        bubble.style.top = (bubble.offsetTop - 3) + "px";
+
+        if (bubble.offsetTop < -50) {
+            bubble.remove();
+            clearInterval(move);
+        }
+    }, 20);
+
+    bubble.onclick = function () {
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+
+        bubble.classList.add("burst");
+        setTimeout(() => bubble.remove(), 300);
+
+        clearInterval(move);
+    };
+}
+
+setInterval(createBubble, 800);
+
+/* BACK */
+function goBack(){
+    clearInterval(timerInterval);
+    gameStarted = false;
+
+    document.querySelectorAll(".bubble").forEach(b => b.remove());
+
+    let bg = document.getElementById("bgMusic");
+    if(bg){
+        bg.pause();
+        bg.currentTime = 0;
+    }
+
+    window.location.href = "index.html";
+}
+
+/* SAVE SCORE */
+function saveScore(score) {
+    const username = localStorage.getItem("currentUser");
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+
+    let userScores = scores.filter(s => s.username === username);
+    let prevBest = userScores.length > 0 
+        ? Math.max(...userScores.map(s => s.score)) 
+        : 0;
+
+    let isNewHigh = score > prevBest;
+
+    scores.push({
+        username: username,
+        score: score,
+        date: new Date().toLocaleString()
+    });
+
+    localStorage.setItem("scores", JSON.stringify(scores));
+
+    return isNewHigh;
+}
+
+/* LEADERBOARD */
+function updateLeaderboard() {
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+    const currentUser = localStorage.getItem("currentUser");
+
+    let userScores = scores.filter(s => s.username === currentUser);
+    userScores.sort((a, b) => b.score - a.score);
+
+    let topScores = userScores.slice(0, 5);
+
+    let html = `<h3>🏆 Leaderboard</h3><table>
+    <tr><th>Rank</th><th>Score</th><th>Date</th></tr>`;
+
+    topScores.forEach((s, i) => {
+        let medal = ["🥇","🥈","🥉"][i] || i+1;
+        html += `<tr><td>${medal}</td><td>${s.score}</td><td>${s.date}</td></tr>`;
+    });
+
+    html += `</table>`;
+
+    document.getElementById("leaderboard").innerHTML = html;
+    document.getElementById("finalLeaderboard").innerHTML = html;
+}
+
+/* END GAME */
+function endGame() {
+    clearInterval(timerInterval);
+    gameStarted = false;
+
+    let isNewHigh = saveScore(score);
+
+    document.getElementById("gameScreen").style.display = "none";
+    document.getElementById("endScreen").style.display = "block";
+
+    let msg = "⏱️ Time Over! Score: " + score;
+    if (isNewHigh) msg += " 🎉 NEW HIGH SCORE!";
+
+    document.getElementById("finalScore").innerText = msg;
+
+    updateLeaderboard();
+}
+
+/* RESTART */
+function restartGame(){
+    document.querySelectorAll(".bubble").forEach(b=>b.remove());
+    startGame();
+}
+</script>
+
+</body>
+</html>

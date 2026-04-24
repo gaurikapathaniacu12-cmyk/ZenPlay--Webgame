@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Emoji Chaos Clicker 💖</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Poppins', Arial;
+    background: linear-gradient(135deg, #ff758c, #7f5af0);
+    text-align: center;
+}
+
+#homeScreen {
+    display: flex;
+    height: 100vh;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+h1 {
+    font-size: 50px;
+    color: white;
+    text-shadow: 0 6px 15px rgba(0,0,0,0.4);
+}
+
+button {
+    padding: 14px 25px;
+    margin: 10px;
+    font-size: 18px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    color: white;
+    background: linear-gradient(135deg, #ff4d6d, #ff9a9e);
+}
+
+#hud {
+    display: none;
+    justify-content: space-around;
+    font-size: 26px;
+    font-weight: bold;
+    padding: 12px;
+    color: white;
+    background: rgba(0,0,0,0.25);
+}
+
+.emoji {
+    position: absolute;
+    font-size: 70px;
+    cursor: pointer;
+}
+
+#gameOver {
+    display: none;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #ff4d6d, #7f5af0);
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    font-size: 36px;
+    color: white;
+}
+
+.pop {
+    position: fixed;
+    font-size: 40px;
+    animation: popAnim 0.6s forwards;
+}
+@keyframes popAnim {
+    100% { transform: scale(2); opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HOME -->
+<div id="homeScreen">
+    <h1>💖 Emoji Chaos Clicker 💖</h1>
+
+    <!-- ✅ NEW USER INPUT -->
+    <input type="text" id="username" placeholder="Enter your name">
+    
+    <button onclick="startGame()">Start Game</button>
+    <button onclick="goBack()">⬅ Back</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+    <div id="score">Score: 0</div>
+    <div id="target">Target: 😎</div>
+    <div id="best">Best: 0</div>
+    <div id="time">Time: 30</div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOver">
+    <div id="finalScore"></div>
+    <div id="bestScore"></div>
+
+    <!-- ✅ LEADERBOARD -->
+    <div id="leaderboard"></div>
+
+    <button onclick="restartGame()">🔄 Restart</button>
+    <button onclick="goBack()">⬅ Back</button>
+</div>
+
+<audio id="bgMusic" loop><source src="bg.mp3"></audio>
+
+<script>
+let emojis = ["😎","😂","😡","😍","🤯","👻","🤡","😴"];
+
+let score = 0;
+let timeLeft = 30;
+let target = "😎";
+let speed = 2;
+let gameLoop, timer;
+
+/* START GAME */
+function startGame(){
+
+    // ✅ USER LOGIN LOGIC
+    const username = document.getElementById("username").value.trim();
+    if(username === ""){
+        alert("Enter your name!");
+        return;
+    }
+    localStorage.setItem("currentUser", username);
+
+    let bg = document.getElementById("bgMusic");
+    bg.currentTime = 0;
+    bg.play().catch(()=>{});
+
+    document.getElementById("homeScreen").style.display="none";
+    document.getElementById("gameOver").style.display="none";
+    document.getElementById("hud").style.display="flex";
+
+    document.querySelectorAll(".emoji").forEach(e=>e.remove());
+
+    score = 0;
+    timeLeft = 30;
+    speed = 2;
+
+    updateHUD();
+
+    gameLoop = setInterval(createEmoji, 700);
+
+    timer = setInterval(()=>{
+        timeLeft--;
+        updateHUD();
+
+        if(timeLeft <= 0){
+            clearInterval(timer);
+            clearInterval(gameLoop);
+            endGame();
+        }
+
+        if(timeLeft % 5 === 0){
+            speed += 0.5;
+        }
+
+    },1000);
+}
+
+function createEmoji(){
+
+    let e = document.createElement("div");
+    e.className = "emoji";
+
+    let emoji = Math.random() < 0.4 
+        ? target 
+        : emojis[Math.floor(Math.random()*emojis.length)];
+
+    e.innerText = emoji;
+
+    e.style.left = Math.random() * (window.innerWidth - 60) + "px";
+    e.style.top = "-50px";
+
+    document.body.appendChild(e);
+
+    let fall = setInterval(()=>{
+        e.style.top = (e.offsetTop + speed) + "px";
+
+        if(e.offsetTop > window.innerHeight){
+            e.remove();
+            clearInterval(fall);
+        }
+    },20);
+
+    e.onclick = function(){
+
+        if(emoji === target){
+            score++;
+        } else {
+            score--;
+        }
+
+        changeTarget();
+        updateHUD();
+        e.remove();
+        clearInterval(fall);
+    };
+}
+
+function changeTarget(){
+    target = emojis[Math.floor(Math.random()*emojis.length)];
+}
+
+/* ✅ UPDATE HUD WITH USER BEST */
+function updateHUD(){
+    document.getElementById("score").innerText = "Score: " + score;
+    document.getElementById("target").innerText = "Target: " + target;
+    document.getElementById("time").innerText = "Time: " + timeLeft;
+
+    let best = getUserBest();
+    document.getElementById("best").innerText = "Best: " + best;
+}
+
+/* ✅ SAVE SCORE */
+function saveScore(score){
+    const username = localStorage.getItem("currentUser");
+
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+
+    scores.push({ username, score, game: "emoji" });
+
+    localStorage.setItem("scores", JSON.stringify(scores));
+}
+
+/* ✅ GET USER BEST */
+function getUserBest(){
+    const username = localStorage.getItem("currentUser");
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+
+    let userScores = scores.filter(s => s.username === username);
+
+    if(userScores.length === 0) return 0;
+
+    return Math.max(...userScores.map(s => s.score));
+}
+
+/* ✅ LEADERBOARD */
+function showLeaderboard(){
+
+    let scores = JSON.parse(localStorage.getItem("scores")) || [];
+
+    // only emoji game scores
+    scores = scores.filter(s => s.game === "emoji");
+
+    // sort highest → lowest
+    scores.sort((a,b)=>b.score-a.score);
+
+    let top = scores.slice(0,10); // top 10
+
+    let table = `
+        <h3>🏆 Leaderboard</h3>
+        <table border="1" style="margin:auto; border-collapse:collapse; color:white;">
+            <tr>
+                <th style="padding:8px;">Rank</th>
+                <th style="padding:8px;">Player</th>
+                <th style="padding:8px;">Score</th>
+            </tr>
+    `;
+
+    top.forEach((p,i)=>{
+        table += `
+            <tr>
+                <td style="padding:8px;">${i+1}</td>
+                <td style="padding:8px;">${p.username}</td>
+                <td style="padding:8px;">${p.score}</td>
+            </tr>
+        `;
+    });
+
+    table += `</table>`;
+
+    document.getElementById("leaderboard").innerHTML = table;
+}
+
+function endGame(){
+
+    document.getElementById("bgMusic").pause();
+
+    document.getElementById("gameOver").style.display="flex";
+    document.getElementById("finalScore").innerText = "Score: " + score;
+
+    // ✅ SAVE SCORE ONLY ON END
+    saveScore(score);
+
+    let best = getUserBest();
+    document.getElementById("bestScore").innerText = "Your Best: " + best;
+
+    showLeaderboard();
+}
+
+function restartGame(){
+    clearInterval(timer);
+    clearInterval(gameLoop);
+    startGame();
+}
+
+function goBack(){
+    clearInterval(timer);
+    clearInterval(gameLoop);
+
+    let bg = document.getElementById("bgMusic");
+    bg.pause();
+    bg.currentTime = 0;
+
+    window.location.href = "index.html";
+}
+</script>
+
+</body>
+</html>

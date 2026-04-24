@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ZenPlay</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>🌸 ZenPlay</h1>
+
+<div class="top-bar">
+    <button onclick="toggleDark()">🌙 Dark Mode</button>
+    <button onclick="toggleMusic()">🎵 Music</button>
+</div>
+
+<audio id="bgMusic" loop>
+    <source src="https://www.fesliyanstudios.com/play-mp3/4386">
+</audio>
+
+<div class="mood-box">
+    <h3>Select Your Mood</h3>
+    <select onchange="suggestGame(this.value)">
+        <option>Choose Mood</option>
+        <option value="stress">😫 Stress</option>
+        <option value="calm">😌 Calm</option>
+        <option value="focus">🧠 Focus</option>
+    </select>
+    <p id="suggestion"></p>
+</div>
+
+<div class="games">
+
+    <a href="bubble.html" class="card">
+        <span>🫧</span>
+        <p>Bubble Pop</p>
+    </a>
+
+    <a href="emoji chaos.html" class="card">
+        <span>😎</span>
+        <p>Emoji chaos</p>
+    </a>
+
+    <a href="memory match.html" class="card">
+        <span>🌈</span>
+        <p>Color Match</p>
+    </a>
+
+</div>
+
+<script>
+function suggestGame(mood){
+    let text="";
+    if(mood==="stress") text="Try Bubble Pop 🫧";
+    if(mood==="calm") text="Catch the right emoji fast! 😎";
+    if(mood==="focus") text="Play Memory Match 🌈";
+    document.getElementById("suggestion").innerText=text;
+}
+</script>
+
+<script src="main.js"></script>
+
+</body>
+</html>

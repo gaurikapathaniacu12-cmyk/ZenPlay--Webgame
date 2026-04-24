@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Memory Game</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(135deg, #1d2b64, #f8cdda);
+    color: white;
+}
+
+/* START SCREEN */
+#startScreen {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.start-box {
+    text-align: center;
+}
+
+button {
+    padding: 12px 20px;
+    margin: 10px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+/* GAME SCREEN */
+#gameScreen {
+    display: none;
+    height: 100vh;
+    display: flex;
+}
+
+/* SIDE PANEL */
+#sidePanel {
+    width: 200px;
+    padding: 20px;
+    background: rgba(0,0,0,0.3);
+}
+
+/* GRID */
+#grid {
+    flex: 1;
+    display: grid;
+    justify-content: center;
+    align-content: center;
+    gap: 15px;
+}
+
+/* CARD */
+.card {
+    width: 80px;
+    height: 80px;
+    background: #333;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 26px;
+    color: transparent;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.flipped {
+    color: white;
+    transform: scale(1.1);
+}
+
+.matched {
+    box-shadow: 0 0 15px white;
+}
+
+/* YAY TEXT */
+.yayText {
+    position: fixed;
+    font-size: 40px;
+    font-weight: bold;
+    animation: yayAnim 1s ease-out forwards;
+    z-index: 999;
+    pointer-events: none;
+}
+
+@keyframes yayAnim {
+    0% { transform: translateY(0) scale(0.5); opacity: 1; }
+    100% { transform: translateY(-150px) scale(1.5); opacity: 0; }
+}
+
+/* WIN */
+#celebration {
+    display: none;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #ff6a00, #ff00cc);
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    font-size: 40px;
+}
+
+/* GAME OVER */
+#gameOverScreen {
+    display: none;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: #141e30;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    font-size: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LEVEL SCREEN -->
+<div id="startScreen">
+    <div class="start-box">
+        <h1>🧠 Memory Game</h1>
+
+        <button onclick="startGame(4,30)">Easy</button>
+        <button onclick="startGame(8,45)">Medium</button>
+        <button onclick="startGame(12,60)">Hard</button>
+
+        <!-- ⬅ BACK BUTTON -->
+        <br>
+        <button onclick="goBack()">⬅ Back</button>
+    </div>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen">
+    <div id="sidePanel">
+        <h3>Stats</h3>
+        <p id="moves">Moves: 0</p>
+        <p id="timer">Time: 0</p>
+    </div>
+    <div id="grid"></div>
+</div>
+
+<!-- WIN -->
+<div id="celebration">
+    <div>🎉 YOU WON! 🎉</div>
+    <button onclick="restartGame()">🔄 Play Again</button>
+    <button onclick="goBack()">⬅ Back</button>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOverScreen">
+    <div>⏱️ Time Up!</div>
+    <button onclick="restartGame()">🔄 Restart</button>
+    <button onclick="goBack()">⬅ Back</button>
+</div>
+
+<!-- AUDIO -->
+<audio id="bgMusic" loop>
+    <source src="bg-music.mp3">
+</audio>
+
+<audio id="yaySound">
+    <source src="yay.mp3">
+</audio>
+
+<script>
+let emojis=["🍎","🍌","🍇","🍒","🍉","🍍","🥝","🍑","🥥","🍋","🍓","🍈"];
+let colors=["red","yellow","purple","pink","green","orange","lime","coral","brown","gold","crimson","teal"];
+
+let first=null, second=null, lock=false;
+let moves=0, timer, timeLeft=0;
+
+let currentPairs=0;
+let currentTime=0;
+
+/* GRID */
+function getCols(n){
+    if(n===8) return 4;
+    if(n===16) return 4;
+    if(n===24) return 6;
+    return Math.ceil(Math.sqrt(n));
+}
+
+/* START GAME */
+function startGame(pairs,time){
+
+    currentPairs = pairs;
+    currentTime = time;
+
+    let bg = document.getElementById("bgMusic");
+    bg.currentTime = 0;
+    bg.play().catch(()=>{});
+
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("gameScreen").style.display="flex";
+
+    timeLeft=time;
+
+    let grid=document.getElementById("grid");
+    grid.innerHTML="";
+
+    let cards=[];
+
+    for(let i=0;i<pairs;i++){
+        cards.push({s:emojis[i],c:colors[i]});
+        cards.push({s:emojis[i],c:colors[i]});
+    }
+
+    cards.sort(()=>0.5-Math.random());
+
+    grid.style.gridTemplateColumns=`repeat(${getCols(cards.length)}, 80px)`;
+
+    moves=0;
+    document.getElementById("moves").innerText="Moves: 0";
+
+    cards.forEach(item=>{
+
+        let card=document.createElement("div");
+        card.className="card";
+
+        card.dataset.symbol=item.s;
+        card.dataset.color=item.c;
+
+        card.onclick=function(){
+
+            if(lock || card.classList.contains("flipped")) return;
+
+            card.style.background=item.c;
+            card.innerText=item.s;
+            card.classList.add("flipped");
+
+            if(!first){
+                first=card;
+            } else {
+                second=card;
+                lock=true;
+                moves++;
+                document.getElementById("moves").innerText="Moves: "+moves;
+
+                if(first.dataset.symbol===second.dataset.symbol){
+
+                    let sound=document.getElementById("yaySound");
+                    sound.currentTime=0;
+                    sound.play().catch(()=>{});
+
+                    first.classList.add("matched");
+                    second.classList.add("matched");
+
+                    showYay();
+
+                    first=null; second=null; lock=false;
+
+                    if(document.querySelectorAll(".matched").length===cards.length){
+                        clearInterval(timer);
+
+                        document.getElementById("bgMusic").pause();
+
+                        setTimeout(()=>{
+                            document.getElementById("gameScreen").style.display="none";
+                            document.getElementById("celebration").style.display="flex";
+                        },400);
+                    }
+
+                } else {
+                    setTimeout(()=>{
+                        first.style.background="#333";
+                        second.style.background="#333";
+                        first.innerText="";
+                        second.innerText="";
+                        first.classList.remove("flipped");
+                        second.classList.remove("flipped");
+                        first=null; second=null; lock=false;
+                    },600);
+                }
+            }
+        };
+
+        grid.appendChild(card);
+    });
+
+    document.getElementById("timer").innerText="Time: "+timeLeft;
+
+    timer=setInterval(()=>{
+        timeLeft--;
+        document.getElementById("timer").innerText="Time: "+timeLeft;
+
+        if(timeLeft<=0){
+            clearInterval(timer);
+
+            document.getElementById("bgMusic").pause();
+
+            document.getElementById("gameScreen").style.display="none";
+            document.getElementById("gameOverScreen").style.display="flex";
+        }
+    },1000);
+}
+
+/* RESTART */
+function restartGame(){
+    clearInterval(timer);
+    document.getElementById("celebration").style.display="none";
+    document.getElementById("gameOverScreen").style.display="none";
+    startGame(currentPairs, currentTime);
+}
+
+/* ⬅ BACK TO ZENPLAY */
+function goBack(){
+    clearInterval(timer);
+
+    let bg = document.getElementById("bgMusic");
+    bg.pause();
+    bg.currentTime = 0;
+
+    // 👉 CHANGE THIS FILE NAME IF NEEDED
+    window.location.href = "index.html";
+}
+
+/* YAY EFFECT */
+function showYay(){
+    let texts=["YAY! 🎉","WOW! ✨","NICE! 💖","COOL! 🎊"];
+    for(let i=0;i<8;i++){
+        let el=document.createElement("div");
+        el.className="yayText";
+        el.innerText=texts[Math.floor(Math.random()*texts.length)];
+        el.style.left=Math.random()*90+"vw";
+        el.style.top=Math.random()*80+"vh";
+        document.body.appendChild(el);
+        setTimeout(()=>el.remove(),1000);
+    }
+}
+</script>
+
+</body>
+</html>
